@@ -1,0 +1,23 @@
+# Dataset
+data/
+
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# macOS files
+.DS_Store
+
+# Trained model weights
+*.pt
+*.pth
+
+# IDE settings
+.vscode/
+.idea/
+
+# Include final Custom CNN checkpoint for reproducibility
+!results/custom_cnn/best.pt

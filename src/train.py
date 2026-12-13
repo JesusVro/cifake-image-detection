@@ -9,7 +9,7 @@ from sklearn.metrics import f1_score
 from torch import nn
 from tqdm import tqdm
 
-from src.data import make_loaders
+from src.data import IMAGE_SIZE, make_loaders
 from src.models import build_model
 
 
@@ -60,8 +60,29 @@ def main():
     set_seed(args.seed)
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    train_loader, val_loader, _, classes = make_loaders(args.data, args.batch_size, args.seed, args.workers)
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
+
+    print(f"Using device: {device}")
+    # Select preprocessing based on the model architecture.
+    image_size = 32 if args.model == "custom_cnn" else IMAGE_SIZE
+    rotation = args.model != "custom_cnn"
+
+    print(f"Input resolution: {image_size} x {image_size}")
+    print(f"Random rotation: {rotation}")
+
+    train_loader, val_loader, _, classes = make_loaders(
+        args.data,
+        args.batch_size,
+        args.seed,
+        args.workers,
+        image_size=image_size,
+        rotation=rotation
+    )
     if "FAKE" not in classes:
         raise ValueError(f"Expected a FAKE class folder; found {classes}")
     fake_label = classes.index("FAKE")
@@ -81,7 +102,7 @@ def main():
         if val_f1 > best_f1:
             best_f1 = val_f1
             torch.save({"model": model.state_dict(), "model_name": args.model,
-                        "classes": classes, "image_size": 128, "seed": args.seed,
+                        "classes": classes, "image_size": image_size, "seed": args.seed,
                         "args": vars(args)}, out / "best.pt")
 
     (out / "history.json").write_text(json.dumps(history, indent=2))

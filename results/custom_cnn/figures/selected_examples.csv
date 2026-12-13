@@ -1,0 +1,13 @@
+corruption,image,path,true_label,predicted_label,p_fake,correct
+clean,688 (9).jpg,data/CIFAKE/test/FAKE/688 (9).jpg,FAKE,FAKE,0.9954755902290344,True
+clean,178 (2).jpg,data/CIFAKE/test/FAKE/178 (2).jpg,FAKE,FAKE,1.0,True
+clean,795 (7).jpg,data/CIFAKE/test/FAKE/795 (7).jpg,FAKE,FAKE,0.9995716214179993,True
+clean,0085 (6).jpg,data/CIFAKE/test/REAL/0085 (6).jpg,REAL,REAL,0.001424393500201404,True
+clean,0699 (8).jpg,data/CIFAKE/test/REAL/0699 (8).jpg,REAL,REAL,0.0003907813807018101,True
+clean,0859 (5).jpg,data/CIFAKE/test/REAL/0859 (5).jpg,REAL,REAL,0.004364863503724337,True
+clean,0467 (4).jpg,data/CIFAKE/test/REAL/0467 (4).jpg,REAL,FAKE,0.9431983232498169,False
+clean,0977 (3).jpg,data/CIFAKE/test/REAL/0977 (3).jpg,REAL,FAKE,0.5190772414207458,False
+clean,0691 (4).jpg,data/CIFAKE/test/REAL/0691 (4).jpg,REAL,FAKE,0.5771495699882507,False
+clean,575 (3).jpg,data/CIFAKE/test/FAKE/575 (3).jpg,FAKE,REAL,0.1630183756351471,False
+clean,807 (10).jpg,data/CIFAKE/test/FAKE/807 (10).jpg,FAKE,REAL,0.4562244415283203,False
+clean,264 (9).jpg,data/CIFAKE/test/FAKE/264 (9).jpg,FAKE,REAL,0.30928367376327515,False

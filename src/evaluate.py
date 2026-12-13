@@ -18,14 +18,13 @@ from src.models import build_model
 
 
 class CorruptedImageFolder(datasets.ImageFolder):
-    def __init__(self, root, corruption="clean", jpeg_quality=35, blur_radius=1.5, noise_std=18):
+    def __init__(self, root, corruption="clean", jpeg_quality=35, blur_radius=1.5, image_size=IMAGE_SIZE):
         super().__init__(root, transform=None)
         self.corruption = corruption
         self.jpeg_quality = jpeg_quality
         self.blur_radius = blur_radius
-        self.noise_std = noise_std
         self.tensor_transform = transforms.Compose([
-            transforms.Resize((IMAGE_SIZE, IMAGE_SIZE)), transforms.ToTensor(), NORMALIZE
+            transforms.Resize((image_size, image_size)), transforms.ToTensor(), NORMALIZE
         ])
 
     def __getitem__(self, index):
@@ -38,11 +37,6 @@ class CorruptedImageFolder(datasets.ImageFolder):
             image = Image.open(buffer).convert("RGB")
         elif self.corruption == "blur":
             image = image.filter(ImageFilter.GaussianBlur(radius=self.blur_radius))
-        elif self.corruption == "noise":
-            array = np.asarray(image, dtype=np.float32)
-            rng = np.random.default_rng(seed=index)
-            array = np.clip(array + rng.normal(0, self.noise_std, array.shape), 0, 255).astype(np.uint8)
-            image = Image.fromarray(array)
         return self.tensor_transform(image), target, path
 
 
@@ -85,11 +79,20 @@ def main():
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--jpeg-quality", type=int, default=35)
     parser.add_argument("--blur-radius", type=float, default=1.5)
-    parser.add_argument("--noise-std", type=float, default=18)
     args = parser.parse_args()
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
+
+    print(f"Using device: {device}")
     checkpoint = torch.load(args.checkpoint, map_location=device, weights_only=False)
+    image_size = checkpoint.get("image_size", IMAGE_SIZE)
+    print(f"Input resolution: {image_size} x {image_size}")
+
     class_names = checkpoint["classes"]
     if "FAKE" not in class_names:
         raise ValueError(f"Expected a FAKE class; checkpoint has {class_names}")
@@ -101,14 +104,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     all_rows = []
     settings = {"jpeg_quality": args.jpeg_quality, "blur_radius": args.blur_radius,
-                "noise_std_pixel_levels": args.noise_std, "image_size": IMAGE_SIZE}
-    for variant in ["clean", "jpeg", "blur", "noise"]:
+                "image_size": image_size}
+    for variant in ["clean", "jpeg", "blur"]:
         dataset = CorruptedImageFolder(Path(args.data) / "test", variant,
-                                       args.jpeg_quality, args.blur_radius, args.noise_std)
+                                       args.jpeg_quality, args.blur_radius, image_size=image_size)
         if dataset.class_to_idx != {name: i for i, name in enumerate(class_names)}:
             raise ValueError(f"Dataset classes {dataset.class_to_idx} differ from checkpoint classes {class_names}")
         loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False,
-                            num_workers=args.workers, pin_memory=True)
+                            num_workers=args.workers, pin_memory=device.type == "cuda")
         metrics, rows = evaluate_variant(model, loader, device, class_names, fake_label)
         metrics["corruption"] = variant
         metrics["corruption_settings"] = settings
@@ -120,7 +123,7 @@ def main():
                          ["accuracy", "f1_fake_positive", "roc_auc_fake_positive"]}}))
 
     with (out / "predictions.csv").open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["corruption", "image", "path", "true_label",
+        writer = csv.DictWriter(handle, lineterminator="\n", fieldnames=["corruption", "image", "path", "true_label",
                                                    "predicted_label", "p_fake", "correct"])
         writer.writeheader()
         writer.writerows(all_rows)
@@ -130,7 +133,7 @@ def main():
     correct = [row for row in clean_rows if row["correct"]][:10]
     incorrect = [row for row in clean_rows if not row["correct"]][:10]
     with (out / "representative_predictions.csv").open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["corruption", "image", "path", "true_label",
+        writer = csv.DictWriter(handle, lineterminator="\n", fieldnames=["corruption", "image", "path", "true_label",
                                                    "predicted_label", "p_fake", "correct"])
         writer.writeheader()
         writer.writerows(correct + incorrect)

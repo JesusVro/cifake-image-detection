@@ -1,0 +1,28 @@
+{
+  "accuracy": 0.96125,
+  "f1_fake_positive": 0.9614983357345124,
+  "precision_fake_positive": 0.9553756540625925,
+  "recall_fake_positive": 0.9677,
+  "roc_auc_fake_positive": 0.9936057899999999,
+  "class_order": [
+    "FAKE",
+    "REAL"
+  ],
+  "confusion_matrix_rows_true_columns_predicted": [
+    [
+      9677,
+      323
+    ],
+    [
+      452,
+      9548
+    ]
+  ],
+  "n_images": 20000,
+  "corruption": "clean",
+  "corruption_settings": {
+    "jpeg_quality": 35,
+    "blur_radius": 1.5,
+    "image_size": 32
+  }
+}
