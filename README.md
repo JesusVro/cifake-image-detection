@@ -9,7 +9,7 @@ Each teammate owns and trains a different model. Suggested comparison:
 | Owner | Model | Training approach |
 |---|---|---|
 | Jesus Vaquero | Custom CNN | Train from scratch |
-| Teammate 2 | ResNet-18 | Fine-tune ImageNet-pretrained weights |
+| Emiliano Chavez | ResNet-18 | Fine-tune ImageNet-pretrained weights |
 
 Both models use the same fixed train/validation/test split and preprocessing. The test set is evaluated as-is and after JPEG compression, Gaussian blur, and Gaussian noise. The report should include F1, ROC-AUC, confusion matrices, representative correct and incorrect predictions, and limitations on images outside CIFAKE.
 
