@@ -21,3 +21,4 @@ __pycache__/
 
 # Include final Custom CNN checkpoint for reproducibility
 !results/custom_cnn/best.pt
+!results/resnet18/best.pt
