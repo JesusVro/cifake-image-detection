@@ -253,7 +253,32 @@ We also included examples of the same images before and after applying JPEG comp
 
 ### ResNet-18
 
-Results will be added after the ResNet-18 experiments are completed.
+#### Test Results
+
+| Test Images | Accuracy | Precision | Recall | F1 Score | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Clean | 97.480% | 0.9805 | 0.9689 | 0.9747 | 0.9973 |
+| JPEG Compression | 88.720% | 0.9899 | 0.7824 | 0.8740 | 0.9853 |
+| Gaussian Blur | 67.110% | 0.7232 | 0.5544 | 0.6276 | 0.7488 |
+
+ResNet-18 was fine-tuned with all layers trainable for 10 epochs and reached a validation F1 of 0.9752. It performed well on clean images, but JPEG compression and especially blur reduced its performance. After compression, 2,176 AI-generated images were classified as real, and after blur, 4,456 were.
+
+![Confusion Matrices](results/resnet18/figures/confusion_matrices.png)
+
+### Model Comparison
+
+| Test Images | Model | Accuracy | F1 Score | ROC-AUC |
+|---|---|---:|---:|---:|
+| Clean | Custom CNN | 96.125% | 0.9615 | 0.9936 |
+| Clean | ResNet-18 | 97.480% | 0.9747 | 0.9973 |
+
+| JPEG Compression | Custom CNN | 89.955% | 0.8911 | 0.9802 |
+| JPEG Compression | ResNet-18 | 88.720% | 0.8740 | 0.9853 |
+
+| Gaussian Blur | Custom CNN | 70.300% | 0.6769 | 0.7816 |
+| Gaussian Blur | ResNet-18 | 67.110% | 0.6276 | 0.7488 |
+
+ResNet-18 did better on clean images, but the Custom CNN handled JPEG compression and blur slightly better.
 
 ## Generating the Figures
 
