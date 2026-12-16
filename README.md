@@ -71,7 +71,9 @@ The model has a total of 389,890 trainable parameters. Unlike ResNet-18, the Cus
 
 For the second model, we use ResNet-18 with weights that were pretrained on ImageNet. Instead of starting with randomly initialized weights, this model starts with features that were learned from a previous image classification task.
 
-The last fully connected layer of ResNet-18 is replaced with a layer containing two outputs for our classification problem.
+The last fully connected layer of ResNet-18 is replaced with a layer containing two outputs for our classification problem. For the final experiment, all layers were kept trainable so the pretrained features could be adjusted to the CIFAKE dataset.
+
+After replacing the final layer, ResNet-18 has 11,177,538 trainable parameters compared to the 389,890 parameters in our Custom CNN.
 
 ## Data Preprocessing
 
@@ -151,7 +153,13 @@ python -m src.train \
 
 ### ResNet-18
 
-The following command can be used to train ResNet-18 with the current training configuration. The pretrained weights are downloaded automatically when running the model for the first time.
+An initial ResNet-18 experiment was conducted using a Jupyter notebook with a 90/10 training and validation split. Only the last residual block and the fully connected layer were trained during this experiment.
+
+The [ResNet-18 notebook](notebooks/CIFAKE_ResNet18_FineTuning.ipynb) contains this earlier experiment.
+
+For the final experiment, ResNet-18 was trained using the same training and validation split as the Custom CNN. Both models were trained for 10 epochs with a batch size of 64, a learning rate of 0.001, and the AdamW optimizer. All layers of ResNet-18 were fine-tuned during this run.
+
+The following command was used for the final training configuration. The pretrained weights are downloaded automatically when running the model for the first time.
 
 ```bash
 python -m src.train \
@@ -253,6 +261,16 @@ We also included examples of the same images before and after applying JPEG comp
 
 ### ResNet-18
 
+#### Training Results
+
+During the 10 epochs of training, the training loss decreased from 0.1815 to 0.0541. The validation loss fluctuated during some of the later epochs but remained much lower than it was at the beginning of training.
+
+![ResNet-18 Training and Validation Loss](results/resnet18/figures/training_loss.png)
+
+The highest validation F1 score was 0.9752 at epoch 10. The weights from this epoch were saved and used for the final evaluation.
+
+![ResNet-18 Training and Validation F1](results/resnet18/figures/training_f1.png)
+
 #### Test Results
 
 | Test Images | Accuracy | Precision | Recall | F1 Score | ROC-AUC |
@@ -261,9 +279,25 @@ We also included examples of the same images before and after applying JPEG comp
 | JPEG Compression | 88.720% | 0.9899 | 0.7824 | 0.8740 | 0.9853 |
 | Gaussian Blur | 67.110% | 0.7232 | 0.5544 | 0.6276 | 0.7488 |
 
-ResNet-18 was fine-tuned with all layers trainable for 10 epochs and reached a validation F1 of 0.9752. It performed well on clean images, but JPEG compression and especially blur reduced its performance. After compression, 2,176 AI-generated images were classified as real, and after blur, 4,456 were.
+ResNet-18 achieved an accuracy of 97.48% on the original test images. After applying JPEG compression, the accuracy dropped to 88.72%. A large portion of its mistakes came from AI-generated images being classified as real.
 
-![Confusion Matrices](results/resnet18/figures/confusion_matrices.png)
+Gaussian blur had an even larger effect on the model. Out of the 10,000 AI-generated test images, 4,456 were incorrectly classified as real after applying blur.
+
+![ResNet-18 Confusion Matrices](results/resnet18/figures/confusion_matrices.png)
+
+The ROC-AUC remained high for JPEG-compressed images but decreased to 0.7488 for blurred images. This shows that blur affected the model's ability to distinguish between the two classes more than JPEG compression did.
+
+![ResNet-18 ROC Curves](results/resnet18/figures/roc_curves.png)
+
+![ResNet-18 Performance Comparison](results/resnet18/figures/performance_comparison.png)
+
+#### Prediction Examples
+
+The following figures show examples of correct and incorrect predictions along with the changes in predictions after applying JPEG compression and Gaussian blur.
+
+![ResNet-18 Representative Predictions](results/resnet18/figures/representative_predictions.png)
+
+![ResNet-18 Image Modification Examples](results/resnet18/figures/corruption_examples.png)
 
 ### Model Comparison
 
@@ -271,14 +305,25 @@ ResNet-18 was fine-tuned with all layers trainable for 10 epochs and reached a v
 |---|---|---:|---:|---:|
 | Clean | Custom CNN | 96.125% | 0.9615 | 0.9936 |
 | Clean | ResNet-18 | 97.480% | 0.9747 | 0.9973 |
-
 | JPEG Compression | Custom CNN | 89.955% | 0.8911 | 0.9802 |
 | JPEG Compression | ResNet-18 | 88.720% | 0.8740 | 0.9853 |
-
 | Gaussian Blur | Custom CNN | 70.300% | 0.6769 | 0.7816 |
 | Gaussian Blur | ResNet-18 | 67.110% | 0.6276 | 0.7488 |
 
-ResNet-18 did better on clean images, but the Custom CNN handled JPEG compression and blur slightly better.
+ResNet-18 performed better than the Custom CNN on the original test images. This was expected since ResNet-18 started with weights that were already trained on ImageNet instead of learning all its features from scratch.
+
+What we found interesting was that the Custom CNN had higher accuracy and F1 scores after both image modifications. ResNet-18 still had a slightly higher ROC-AUC for JPEG-compressed images, but the Custom CNN performed better across all three of these measurements when Gaussian blur was applied.
+
+Both models struggled the most with blurred images. One possible reason is that blurring removes some of the textures and smaller details that the models use to distinguish real images from AI-generated ones.
+
+| Model | Trainable Parameters | Saved Checkpoint Size |
+|---|---:|---:|
+| Custom CNN | 389,890 | 1.5 MiB |
+| ResNet-18 | 11,177,538 | 42.7 MiB |
+
+Another difference between the models is their size. The Custom CNN has about 96.5% fewer parameters than ResNet-18. Despite this difference, it was able to achieve similar performance on clean images and retain more of its accuracy and F1 score after the images were modified.
+
+The two models use different image resolutions and training augmentations, so we cannot conclude that the differences in performance are entirely due to their architectures.
 
 ## Generating the Figures
 
@@ -307,6 +352,8 @@ cifake-image-detection/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore
+├── notebooks/
+│   └── CIFAKE_ResNet18_FineTuning.ipynb
 ├── src/
 │   ├── __init__.py
 │   ├── data.py
@@ -315,14 +362,19 @@ cifake-image-detection/
 │   ├── evaluate.py
 │   └── visualize.py
 └── results/
-    └── custom_cnn/
+    ├── custom_cnn/
+    │   ├── best.pt
+    │   ├── history.json
+    │   ├── evaluation/
+    │   └── figures/
+    └── resnet18/
         ├── best.pt
         ├── history.json
         ├── evaluation/
         └── figures/
 ```
 
-The trained Custom CNN weights are included in the repository, so it is possible to evaluate the model without having to train it again.
+The final trained weights for both models are included in the repository. This allows both models to be evaluated without having to repeat the training process.
 
 ## Limitations
 
@@ -336,7 +388,7 @@ The two models also use different input resolutions and training augmentations. 
 
 **Jesus Vaquero:** Worked on the Custom CNN portion of the project. This included testing the network from the initial implementation, modifying the preprocessing to use the original image resolution, and adding support for Apple MPS. Conducted the preliminary training experiment and trained the model using the full dataset. Also worked on evaluating the model under the three test conditions, generating the figures, and analyzing the results.
 
-**Emiliano Chavez:** Responsible for the ResNet-18 portion of the project, including transfer learning, training, evaluation, and analysis of its results.
+**Emiliano Chavez:** Worked on the ResNet-18 portion of the project. This included experimenting with transfer learning in a Jupyter notebook and fine-tuning the final ResNet-18 model using the shared training code. Also worked on evaluating the model under the three test conditions, generating the ResNet-18 figures, and comparing its results with the Custom CNN.
 
 ## References
 
